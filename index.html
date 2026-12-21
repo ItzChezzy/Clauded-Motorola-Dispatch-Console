@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dispatch Console Simulator</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1622;color:#e6edf3;font:13px/1.35 "Segoe UI",system-ui,sans-serif}
+header{background:#14273a;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:8px 12px;border-bottom:2px solid #2b4a66}
+h1{font-size:15px;margin:0}
+main{display:grid;grid-template-columns:3fr 1fr;gap:8px;padding:8px}
+@media(max-width:800px){main{grid-template-columns:1fr}}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px}
+.zone{background:#101f2f;border:1px solid #27425c;padding:6px}
+.zone h2{font-size:13px;margin:0 0 6px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:5px}
+.tg{padding:6px;border:2px solid transparent;border-radius:3px;background:#175a86}
+.fire .tg{background:#8c2222}.ems .tg{background:#1f6b35}
+.tg.sel{border-color:#ffd54a}.tg.rx{background:#f2b705;color:#111}.tg.tx{background:#e8620c}
+.tg b{display:block}.status{height:19px}
+button{font:inherit;padding:5px 9px;border:1px solid #4d6b86;border-radius:3px;background:#1d354b;color:#fff;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #6cc4ff}
+input[type=range]{width:100%}
+.mon[aria-pressed="true"],.multi[aria-pressed="true"]{background:#fff;color:#111;font-weight:700}
+.controls{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#ptt{width:100%;padding:18px;font-size:19px;font-weight:700;touch-action:none;user-select:none}
+#ptt.on,#emg.on{background:#c62828}
+#log{background:#101f2f;border:1px solid #27425c;height:40vh;overflow:auto;padding:6px;margin:0;list-style:none}
+#log li{border-bottom:1px solid #27425c;padding:4px}
+#log li.alert{background:#e8620c;font-weight:700}
+#cad{margin-bottom:8px}#cad input,#cad select{width:100%;margin-bottom:4px;padding:5px;font:inherit}
+.call{border-top:2px solid #4d6b86;margin-top:8px;padding-top:6px}
+[hidden]{display:none!important}
+#cad{padding:0 8px 8px}.entry{background:#111;border:1px solid #555;padding:8px;margin-bottom:8px}.entry h2{font-size:17px;margin:8px 0 4px}
+.bar{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.entry button{background:#1b1b1b;border-color:#8a5a3a;text-transform:uppercase;font-size:12px}
+.fields{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}.wide{grid-column:1/-1}
+.fields label{display:block;font-size:11px;color:#aaa}.entry input,.entry select,.entry textarea{display:block;width:100%;background:#111;color:#fff;border:1px solid #666;border-radius:3px;padding:5px;font:13px inherit}
+@media(max-width:600px){.fields{grid-template-columns:1fr}}
+input,select,textarea{font:inherit;padding:5px}
+.boards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:8px}
+.boards section{height:38vh;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{text-align:left;padding:4px 6px;border-bottom:1px solid #27425c}
+.pill{display:inline-block;padding:1px 8px;border-radius:3px;background:#1f6b35}
+.pill.Waiting,.pill.Answered{background:#b06a00}.pill.En{background:#175a86}.pill.On{background:#6d3fa0}.pill.Ringing,.pill.Panic,.pill.Inhibited,.pill.Disabled{background:#c62828}.pill.Busy,.pill.Unavailable{background:#555}
+.split{display:flex;flex-direction:column}
+main{order:-1;grid-template-columns:1fr}
+#log{height:30vh}
+@media(min-width:1100px){
+  .split{display:grid;grid-template-columns:1fr 1fr;height:calc(100vh - 70px)}
+  .split>main,.split>#cad{overflow:auto;min-height:0;min-width:0;align-content:start}
+  .split>#cad{padding-top:8px}
+}
+select.pill{color:#fff;border:0;font:inherit;cursor:pointer;padding:2px 4px}select.pill option{background:#14273a;color:#fff}
+.top{display:flex;gap:8px;align-items:center}
+.row{display:flex;gap:4px;align-items:center;margin-top:4px}
+.row input[type=range]{flex:1;min-width:50px;height:34px;margin:0;padding:0 6px;background:#e4e4e4;border-radius:3px}
+.ib{flex:none;width:36px;height:34px;padding:4px;background:linear-gradient(#e8e8e8,#b4b4b4);border:1px solid #777;color:#1c2630}
+.ib svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib.s{width:46px;height:46px}
+.ib.mon[aria-pressed="true"],.ib.multi[aria-pressed="true"]{background:#f0a500;color:#111}
+.ib.s[aria-pressed="true"]{background:#ffd54a}
+.ib.m[aria-pressed="true"]{background:#d32020;color:#fff}
+.tones{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;background:#2b2b2b}
+.tones button{width:44px;height:44px;padding:2px;display:flex;flex-direction:column;align-items:center}
+.tones svg{width:24px;height:24px;fill:none;stroke:#ffc94a;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tones span{font-size:10px;line-height:12px}
+@media(min-width:1100px){.split{height:calc(100vh - 130px)!important}}
+dialog.entry{position:fixed;top:4vh;z-index:20;width:min(640px,94vw);max-height:92vh;overflow:auto;color:#e6edf3;box-shadow:0 8px 40px #000}
+.handle{display:flex;gap:6px;align-items:center;cursor:move;touch-action:none;user-select:none;padding-bottom:6px}.handle strong{flex:1;margin-right:12px}
+dialog.entry.min{width:260px}dialog.entry.min>:not(.handle){display:none!important}
+#gpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px;margin-top:8px}
+.quick{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-left:auto}.tones .quick button{width:auto;height:44px;padding:5px 10px;justify-content:center}.tones #emg.on{background:#c62828}
+</style>
+</head>
+<body>
+<header><h1>Dispatch Console Simulator</h1><span>Unofficial simulation only. <time id="clock"></time></span></header>
+<nav class="tones" aria-label="Tone outs"><button data-out="fire" title="Fire tone out" aria-label="Fire tone out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h16l-2-3V10a6 6 0 0 0-12 0v5zM10 21h4"/><path d="M11 14V8l3 2"/><circle cx="9.5" cy="14" r="1.3"/></svg><span>1</span></button><button data-out="ems" title="EMS tone out" aria-label="EMS tone out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h16l-2-3V10a6 6 0 0 0-12 0v5zM10 21h4"/><path d="M11 14V8l3 2"/><circle cx="9.5" cy="14" r="1.3"/></svg><span>2</span></button><button data-out="marine" title="Marine tone out" aria-label="Marine tone out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h16l-2-3V10a6 6 0 0 0-12 0v5zM10 21h4"/><path d="M11 14V8l3 2"/><circle cx="9.5" cy="14" r="1.3"/></svg><span>3</span></button><button data-tone="priority" title="Priority tone" aria-label="Priority tone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h16l-2-3V10a6 6 0 0 0-12 0v5zM10 21h4"/><path d="M11 14V8l3 2"/><circle cx="9.5" cy="14" r="1.3"/></svg><span>4</span></button><button data-tone="alert" title="Alert tone" aria-label="Alert tone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h16l-2-3V10a6 6 0 0 0-12 0v5zM10 21h4"/><path d="M11 14V8l3 2"/><circle cx="9.5" cy="14" r="1.3"/></svg><span>5</span></button><button data-tone="warble" title="Warble tone" aria-label="Warble tone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h16l-2-3V10a6 6 0 0 0-12 0v5zM10 21h4"/><path d="M11 14V8l3 2"/><circle cx="9.5" cy="14" r="1.3"/></svg><span>6</span></button><small>1 Fire · 2 EMS · 3 Marine · 4 Priority · 5 Alert · 6 Warble</small><span class="quick"><select id="eunit" aria-label="Unit for emergency"></select> <button id="emg" aria-pressed="false">Toggle emergency</button> <button id="voice" aria-pressed="true">Turn voices off</button></span></nav>
+<dialog class="entry" id="grouper" aria-label="Group units">
+  <input id="gname" placeholder="Union name" aria-label="Union name"> <button id="gmake">Group ticked units</button>
+  <div id="gpick"></div>
+</dialog>
+<div class="split">
+<div id="cad">
+<div class="zone" style="margin-bottom:8px">
+    <select id="mins" aria-label="Shift length"><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60">60 minutes</option></select> <button id="shift">Start shift</button> <strong id="left"></strong> <button id="pickup" hidden>Answer 911 call</button> <span id="score">Calls handled: 0</span>
+    <div id="report" hidden style="white-space:pre-line;border:1px solid #6cc4ff;padding:8px;margin-top:6px"></div>
+    <p id="call" aria-live="polite">No active call.</p>
+    <div class="controls"><select id="pnum" aria-label="Unit phone number"></select><button id="pcall">Call unit</button></div>
+    <div id="phone" hidden style="display:flex;flex-wrap:wrap;gap:6px">
+      <button id="ctalk" style="touch-action:none;user-select:none">Hold to talk on phone</button>
+      <input id="ask" placeholder="Or type on the phone and press Enter" aria-label="Phone message" style="flex:1 1 220px">
+      <button id="hangup">Hang up</button>
+    </div>
+  </div>
+<dialog class="entry" id="entry" aria-label="911 call form">
+  <div class="bar" id="states"></div>
+  <h2>Dispatch: <span id="dnum">new call</span></h2>
+  <div>Units: <span id="dunits">none</span></div>
+  <div class="fields">
+    <label>Call origin<select id="corigin"><option>911 call</option><option>Observed</option><option>Radio</option></select></label>
+    <label>Call status<select id="cstat"><option>Active</option><option>Pending</option><option>On hold</option></select></label>
+    <label>Priority<select id="cprio"><option>1</option><option selected>2</option><option>3</option></select></label>
+    <label>Block<input id="cblock"></label>
+    <label>Address<input id="caddr"></label>
+    <label>Box number<input id="cpost"></label>
+    <label>Call title<input id="ctitle"></label>
+        <label>Department<select id="ctype"><option value="fire">Fire</option><option value="police">Police</option><option value="ems">EMS</option><option value="marine">Marine</option><option value="public">Public works</option></select></label>
+    <label>Primary unit<select id="cunit"></select></label>
+    <label class="wide">Caller name and phone<input id="cname"></label>
+    <label class="wide">Call description<textarea id="cnote" rows="4"></textarea></label>
+  </div>
+  <div class="bar"><button id="create">Create call</button><button id="addunit">Attach primary unit</button><button id="clearcall">Close call</button><button id="newcall">New form</button></div>
+</dialog>
+<p><button id="showclosed" aria-expanded="false">Show closed calls</button></p>
+<div class="boards">
+  <section class="zone"><h2>Active calls</h2><table id="tcalls"></table></section>
+  <section class="zone" id="closedbox" hidden><h2>Closed calls</h2><table id="tclosed"></table></section>
+  <section class="zone"><h2>Units <button id="gplus" title="Group units" aria-label="Group units" aria-haspopup="dialog">+</button></h2><div id="uedit" hidden class="bar">
+    <input id="uname" aria-label="Callsign" placeholder="Callsign"> <input id="unote" aria-label="Unit notes" placeholder="Notes">
+    <button id="usave">Save unit</button> <button id="ucancel">Cancel</button></div><table id="tunits"></table></section>
+  <section class="zone"><h2>911 calls <button id="plus" title="Open the call form" aria-label="Open the call form" aria-haspopup="dialog">+</button></h2><table id="t911"></table></section>
+  <section class="zone"><h2>Assigned groups</h2><table id="tgroups"></table></section>
+</div>
+</div>
+<main>
+<section>
+    <div class="zone" style="margin-bottom:8px">
+    <input id="lname" placeholder="List name" aria-label="List name"> <button id="lsave">Save list</button>
+    <select id="lists" aria-label="Saved lists"></select> <button id="lload">Load</button> <button id="ldel">Delete</button>
+    <button id="clrmon">Clear monitoring</button> <button id="clrtx">Clear multi TX</button>
+  </div>
+  <div class="grid" id="grid"></div>
+  <p>Tile buttons: lightning = select, headphones = monitor, antenna = multi TX, crossed speaker = mute.</p>
+  <div class="controls">
+    <button id="ptt">Hold to talk (spacebar)</button>
+    <input id="say" placeholder="Or type here and press Enter: Ladder 1, respond to Main Street" aria-label="Type a transmission" style="width:100%;padding:8px">
+  </div>
+</section>
+<aside>
+<ul id="log" aria-label="Activity log"></ul>
+</aside>
+</main>
+</div>
+<script>
+const groups = [
+  {name:"Fire Dispatch", zone:"fire", units:['Chief 1', 'Engine 2', 'Engine 5', 'Ladder 1', 'Rescue 1']},
+  {name:"Fireground 1", zone:"fire", units:['Chief 1', 'Engine 2', 'Engine 5', 'Ladder 1']},
+  {name:"Fireground 2", zone:"fire", units:['Engine 5', 'Ladder 1', 'Rescue 1']},
+  {name:"Marine Ops", zone:"fire", units:['Marine 1', 'Marine Dive Team']},
+  {name:"6th Pct Dispatch", zone:"police", units:['601', '602', '603', '604', '605', '630', '631']},
+  {name:"North Car-to-Car", zone:"police", units:['606', '607', '608']},
+  {name:"6th Pct Tactical", zone:"police", units:['609', '610']},
+  {name:"6th Pct Supervisors", zone:"police", units:['630', '641']},
+  {name:"EMS Dispatch", zone:"ems", units:['Medic 7', 'Medic 12']},
+  {name:"EMS Ops", zone:"ems", units:['Medic 7', 'Medic 12']},
+  {name:"Hospital", zone:"ems", units:['Medic 7', 'Medic 12']},
+  {name:"Air Medical", zone:"ems", units:['Air Med 1', 'Air Med 2']},
+  {name:"Public Works", zone:"public", units:['Truck 9', 'Truck 10', 'Truck 12', 'Plow 3', 'Plow 4', 'Sweeper 2', 'Sewer 5', 'Signs 1', 'Tree Crew 1', 'County 1']},
+  {name:"Roads", zone:"public", units:['Truck 9', 'Truck 10', 'Plow 3', 'Plow 4', 'Sweeper 2', 'Signs 1', 'County 1']},
+  {name:"Mutual Aid", zone:"public", units:['Truck 9', 'County 1']},
+  {name:"County Wide", zone:"public", units:['Truck 9', 'County 1']}
+];
+// Police and public works are simulated P25 encrypted; fire, EMS and marine are analog
+const secure = z => z === "police" || z === "public";
+const inhibited = new Set();
+const messages = ["in service","clear and available","back in quarters","requesting a radio check","out of service for fuel"];
+// All times on the console are 24-hour UTC
+const utcTime = () => new Date().toISOString().slice(11,19) + " UTC";
+const $ = s => document.querySelector(s);
+const pick = a => a[Math.floor(Math.random()*a.length)];
+let selected = groups[0], talking = null, audio;
+
+function log(text, alert){
+  const li = document.createElement("li");
+  li.textContent = utcTime() + "  " + text;
+  if(alert) li.className = "alert";
+  $("#log").prepend(li);
+  if($("#log").children.length > 100) $("#log").lastChild.remove();
+}
+function beep(freq, start=0, length=0.15, vol=selected.muted ? 0 : selected.vol){
+  audio = audio || new AudioContext();
+  audio.resume();
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + start;
+  o.frequency.value = freq; g.gain.value = vol * 0.2;
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + length);
+}
+// You hear the selected channel plus any you're monitoring, unless muted
+const hears = g => !g.muted && (g === selected || g.mon || g.tx);
+function setFlag(g, key, on){
+  if(!on) stopTalk();
+  g[key] = on;
+  const b = g.el.querySelector(key === "mon" ? ".mon" : ".multi");
+  b.setAttribute("aria-pressed", on);
+}
+const targets = () => [selected, ...groups.filter(g => g.tx && g !== selected)];
+// Give each speaker a steady male or female voice. Browsers don't label gender, so match common voice names.
+const female = /female|zira|samantha|victoria|karen|moira|tessa|fiona|susan|aria|jenny|michelle|hazel/i;
+const male = /\bmale|david|mark|daniel|alex|fred|george|guy|ryan|christopher|eric|james|aaron|rishi/i;
+function voiceFor(u, who){
+  const woman = [...who].reduce((n, c) => n + c.charCodeAt(0), 0) % 2 === 0;
+  const match = speechSynthesis.getVoices().filter(v => v.lang.startsWith("en") && (woman ? female : male).test(v.name));
+  if(match.length){ u.voice = match[0]; u.pitch = 1; }
+  else u.pitch = woman ? 1.4 : 0.7;
+}
+// MDC-1200 style ID chirp: 1200 baud, switching between 1200 and 1800 Hz (imitation data)
+function mdc(g){
+  if(!hears(g)) return;
+  audio = audio || new AudioContext();
+  audio.resume();
+  const rate = audio.sampleRate, bit = Math.floor(rate/1200);
+  const buffer = audio.createBuffer(1, bit*220, rate), data = buffer.getChannelData(0);
+  let phase = 0, freq = 1200;
+  for(let i=0;i<data.length;i++){
+    if(i % bit === 0) freq = i < bit*40 ? 1800 : pick([1200, 1800]);
+    phase += 2*Math.PI*freq/rate;
+    data[i] = Math.sin(phase);
+  }
+  const src = audio.createBufferSource(), gain = audio.createGain();
+  src.buffer = buffer; gain.gain.value = g.vol * 0.15;
+  src.connect(gain).connect(audio.destination); src.start();
+}
+const keyUp = g => secure(g.zone) ? beep(500, 0, 0.1, g.vol) : mdc(g);
+function setState(g, state, text){
+  g.el.classList.remove("rx","tx");
+  if(state) g.el.classList.add(state);
+  g.el.querySelector(".status").textContent = text || "Idle";
+}
+
+const zones = {fire:"Port Jefferson FD", police:"SCPD 6th Precinct", ems:"Port Jefferson VAC", public:"Public services"};
+for(const [id, title] of Object.entries(zones)){
+  $("#grid").insertAdjacentHTML("beforeend", `<div class="zone ${id}"><h2>${title}</h2><div class="tiles" id="z-${id}"></div></div>`);
+}
+
+// Simple line icons for the tile buttons
+const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const icon = {
+  select: svg('<path d="M13 2 5 14h6l-1 8 9-13h-6z"/>'),
+  mon: svg('<path d="M4 17v-5a8 8 0 0 1 16 0v5"/><path d="M4 14h4v6H4zM16 14h4v6h-4z"/>'),
+  multi: svg('<path d="M12 10v12M8 22h8M8 6a6 6 0 0 0 0 8M16 6a6 6 0 0 1 0 8"/><circle cx="12" cy="10" r="1.5"/>'),
+  mute: svg('<path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6M22 9l-6 6"/>')
+};
+groups.forEach(g => {
+  g.vol = 0.7; g.muted = false;
+  const el = g.el = document.createElement("div");
+  el.className = "tg";
+  el.innerHTML = `<div class="top"><button class="ib s" title="Select" aria-label="Select ${g.name}" aria-pressed="false">${icon.select}</button>
+      <div><b>${g.name}</b><small>${secure(g.zone) ? "P25, encrypted" : "Analog, clear"}</small><div class="status">Idle</div></div></div>
+    <div class="row"><input type="range" min="0" max="1" step="0.1" value="0.7" aria-label="${g.name} volume">
+      <button class="ib mon" title="Monitor" aria-label="Monitor ${g.name}" aria-pressed="false">${icon.mon}</button>
+      <button class="ib multi" title="Multi TX" aria-label="Multi transmit ${g.name}" aria-pressed="false">${icon.multi}</button>
+      <button class="ib m" title="Mute" aria-label="Mute ${g.name}" aria-pressed="false">${icon.mute}</button></div>`;
+  el.querySelector(".s").onclick = () => {
+    stopTalk(); selected.el.classList.remove("sel");
+    selected.el.querySelector(".s").setAttribute("aria-pressed", false);
+    el.querySelector(".s").setAttribute("aria-pressed", true);
+    selected = g; el.classList.add("sel"); log("Selected " + g.name);
+  };
+  el.querySelector(".mon").onclick = () => { const was = hears(g); setFlag(g, "mon", !g.mon); if(!was && hears(g) && g.live) play(g); log((g.mon ? "Monitoring " : "Stopped monitoring ") + g.name); };
+  el.querySelector(".multi").onclick = () => { setFlag(g, "tx", !g.tx); log(g.name + (g.tx ? " added to" : " removed from") + " multi transmit"); };
+  el.querySelector(".m").onclick = e => {
+    g.muted = !g.muted;
+    e.currentTarget.setAttribute("aria-pressed", g.muted);
+  };
+  el.querySelector("input").oninput = e => g.vol = +e.target.value;
+  $("#z-" + g.zone).append(el);
+});
+selected.el.classList.add("sel");
+selected.el.querySelector(".s").setAttribute("aria-pressed", true);
+
+function startTalk(){
+  if(talking) return;
+  speechSynthesis.cancel();
+  talking = selected; clearTimeout(talking.timer);
+  targets().forEach(g => { g.live = null; setState(g, "tx", "Transmitting"); });
+  $("#ptt").classList.add("on"); if(secure(talking.zone)) [0, 0.07, 0.14].forEach(d => beep(910, d, 0.04)); else mdc(talking);
+  if(mic){
+    const list = targets();
+    mic.onresult = e => transmit(e.results[0][0].transcript, list);
+    try { mic.start(); } catch(err) {}
+  } log("Dispatch transmitting on " + targets().map(g => g.name).join(", "));
+}
+function stopTalk(){
+  if(!talking) return;
+  const g = talking; talking = null;
+  if(mic) mic.stop();
+  quietUntil = Date.now() + 5000;
+  targets().forEach(x => setState(x)); $("#ptt").classList.remove("on"); beep(600, 0, 0.08);
+}
+const ptt = $("#ptt");
+ptt.onpointerdown = startTalk;
+ptt.onpointerup = ptt.onpointerleave = ptt.onpointercancel = stopTalk;
+let tabbing = false;
+document.addEventListener("keydown", e => { if(e.key === "Tab") tabbing = true; });
+document.addEventListener("pointerdown", () => tabbing = false);
+const spaceTaken = el => el.matches("input,select,textarea") || (tabbing && el.matches("button:not(#ptt)"));
+document.addEventListener("keydown", e => { if(e.code==="Space" && !spaceTaken(e.target)){ e.preventDefault(); if(!e.repeat) startTalk(); }});
+document.addEventListener("keyup", e => { if(e.code==="Space" && !spaceTaken(e.target)){ e.preventDefault(); stopTalk(); }});
+window.addEventListener("blur", stopTalk);
+
+document.querySelectorAll("[data-tone]").forEach(b => b.onclick = () => {
+  const kind = b.dataset.tone;
+  if(kind==="alert") beep(1000, 0, 1.5);
+  if(kind==="warble") for(let i=0;i<10;i++) beep(i%2 ? 1200 : 800, i*0.15);
+  if(kind==="priority") for(let i=0;i<3;i++) beep(1500, i*0.3, 0.2);
+  log(b.title + " sent on " + selected.name);
+});
+
+// STAND-IN pitches in Hz, not the real department tones: [first tone, second tone]
+const toneOuts = { fire:[600, 950], ems:[750, 1250], marine:[500, 800] };
+document.querySelectorAll("[data-out]").forEach(b => b.onclick = () => {
+  const [a, c] = toneOuts[b.dataset.out];
+  beep(a, 0, 1); beep(c, 1.05, 3);
+  log(b.title + " sent on " + selected.name, true);
+});
+
+// Emergencies belong to a unit: units raise their own during a shift, or toggle one from the dropdown
+const distress = new Map();
+const channelOf = u => roster.get(u)?.g || groups.find(g => g.units.includes(u));
+function showEmergency(){
+  const on = distress.has($("#eunit").value);
+  $("#emg").classList.toggle("on", on); $("#emg").setAttribute("aria-pressed", on);
+}
+function raise(unit, fromUnit){
+  const g = channelOf(unit); if(!g || distress.has(unit) || inhibited.has(unit)) return;
+  const e = { prev: roster.get(unit)?.status, at:Date.now() };
+  distress.set(unit, e);
+  if(fromUnit && onShift) stats.emg.push(e);
+  stopFollow(unit); pending.delete(unit); setStatus(unit, "Panic");
+  for(let i=0;i<6;i++) beep(1400, i*0.25, 0.15, 0.7);
+  log(`EMERGENCY from ${unit} on ${g.name}`, true);
+  // The script every unit reads in an emergency
+  e.street = pick(streets);
+  const script = `Emergency, emergency, emergency. Dispatch, this is ${unit}. I am at ${e.street}. I need immediate assistance.`;
+  log(`${g.name}: ${unit}, ${script}`, true); quietUntil = Date.now() + 20000; receive(g, unit, script);
+  setTimeout(() => sendPolice(unit, e), 9000);
+  $("#eunit").value = unit; showEmergency();
+}
+// The nearest free police unit answers without being asked
+function sendPolice(unit, e){
+  if(distress.get(unit) !== e) return;
+  const free = [...roster].filter(([u, x]) => x.type === "police" && x.status === "Available" && !inhibited.has(u) && !distress.has(u)).map(([u]) => u);
+  if(!free.length){ log(`No police unit is free to back up ${unit}`, true); return; }
+  e.backup = pick(free); stopFollow(e.backup);
+  const { g } = roster.get(e.backup);
+  answer(g, e.backup, `10-4, en route to ${unit} at ${e.street}`);
+  followUpLater(g, e.backup, `10-23, on scene with ${unit}`);
+}
+function clearEmergency(unit){
+  const e = distress.get(unit); if(!e) return;
+  distress.delete(unit); setStatus(unit, e.prev);
+  if(e.backup && roster.has(e.backup)){ stopFollow(e.backup); setStatus(e.backup, "Available"); }
+  log(`Emergency cleared for ${unit}`); showEmergency();
+}
+$("#eunit").onchange = showEmergency;
+$("#emg").onclick = () => { const u = $("#eunit").value; distress.has(u) ? clearEmergency(u) : raise(u, false); };
+setInterval(() => {
+  if(!onShift || distress.size || talking || Math.random() > 0.3) return;
+  const free = [...phones.keys()].filter(u => !inhibited.has(u));
+  if(free.length) raise(pick(free), true);
+}, 60000);
+
+// Common 10-codes (meanings vary by agency)
+const codes = [["10-4","ten four","acknowledged"],["10-8","ten eight","in service"],["10-7","ten seven","out of service"],
+  ["10-23","ten twenty three","arrived on scene"],["10-76","ten seventy six","en route"],["10-6","ten six","busy"],["10-9","ten nine","say again"]];
+let voicesOn = true;
+$("#voice").onclick = e => {
+  voicesOn = !voicesOn;
+  e.target.textContent = voicesOn ? "Turn voices off" : "Turn voices on";
+  e.target.setAttribute("aria-pressed", voicesOn);
+  if(!voicesOn) speechSynthesis.cancel();
+  else speechSynthesis.speak(new SpeechSynthesisUtterance("Radio check"));
+};
+
+// Phone line to the caller (separate from the radio)
+function ask(text){ if(unitLine && text.trim()){ unitPhone(text); return; } if(line && text.trim()){ judge(text, false); log("Dispatch to caller: " + text); callerReply(text.toLowerCase()); } }
+function hangUp(){ line = null; unitLine = null; $("#phone").hidden = true; speechSynthesis.cancel(); }
+$("#hangup").onclick = () => { hangUp(); log("Phone call ended"); };
+$("#ask").onkeydown = e => { if(e.key === "Enter"){ ask(e.target.value); e.target.value = ""; } };
+$("#ctalk").onpointerdown = () => {
+  if(!mic){ log("Voice input isn't supported here. Type to the caller instead."); return; }
+  speechSynthesis.cancel();
+  mic.onresult = e => ask(e.results[0][0].transcript);
+  try { mic.start(); } catch(err) {}
+};
+$("#ctalk").onpointerup = $("#ctalk").onpointerleave = $("#ctalk").onpointercancel = () => { if(mic) mic.stop(); };
+
+// Unit phone lines, with fictional 555-01xx numbers
+let unitLine = null;
+function unitSays(text){
+  const who = unitLine;
+  log(`Phone, ${who}: ${text}`); show(`${who}: ${text}`);
+  const u = new SpeechSynthesisUtterance(aloud(text));
+  voiceFor(u, who); speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+function unitPhone(text){
+  judge(text, false); log(`Dispatch to ${unitLine}: ${text}`);
+  const t = text.toLowerCase(), x = roster.get(unitLine);
+  unitSays(/status/.test(t) ? `My status is ${x ? x.status.toLowerCase() : "available"}.`
+    : /where|location|10-20/.test(t) ? `I'm on ${pick(["Main Street","East Broadway","Maple Place"])}.`
+    : /respond|go to|head to|proceed/.test(t) ? "Copy, send it over the radio and I'll head out."
+    : /thank|bye|that's all/.test(t) ? "You got it. Talk soon."
+    : pick(["Sounds good, I'll take care of it.","Understood. I'll keep you posted.","No problem, I've got it written down.","All right, I'll let my crew know.","Okay, I hear you. I'll check on that.","Got it. Call me if anything changes."]));
+}
+$("#pcall").onclick = () => {
+  if(line){ log("Hang up with the caller before calling a unit"); return; }
+  const who = $("#pnum").value;
+  unitLine = who; $("#phone").hidden = false; log(`Calling ${who} at ${phones.get(who)}`);
+  unitSays(`${who} here, go ahead.`);
+};
+// Scripted 911 calls
+const incidents = [["fire","My kitchen is on fire"],["fire","There is smoke coming from the building next door"],
+  ["police","Someone is breaking into my neighbor's garage"],["police","Two cars are racing up and down the road"],
+  ["ems","My dad collapsed and needs help"],["ems","My friend fell off a ladder and hurt her leg"],
+  ["public","A tree is down and blocking the whole road"]];
+const streets = ["Main Street","Maple Place","East Broadway","West Broadway","Belle Terre Road","North Country Road"];
+let line = null, call = null, onShift = false, handled = 0, nextCall;
+const show = t => $("#call").textContent = t;
+function schedule(){
+  clearTimeout(nextCall);
+  if(onShift) nextCall = setTimeout(() => {
+    const [zone, problem] = pick(incidents), street = pick(streets);
+    const address = `${1 + Math.floor(Math.random()*900)} ${street}`;
+    call = {zone, street, problem, address, name: pick(["Sam","Jordan","Maria","Chris"]), phone: 10 + Math.floor(Math.random()*90),
+      words: `911? ${problem}. I'm at ${address}. Please hurry!`, answered:false};
+    call.time = utcTime(); call.state = "Ringing"; emergencies.unshift(call); render();
+    const c = call; c.rang = Date.now(); c.timer = setTimeout(() => abandon(c), 45000); stats.calls.push(c);
+    $("#pickup").hidden = false; show("911 line ringing"); log("Incoming 911 call", true);
+    beep(950, 0, 0.4); beep(950, 0.6, 0.4);
+  }, 5000 + Math.random()*10000);
+}
+// Professionalism: every radio and phone message during a shift is checked
+const slang = /\b(yeah|yep|yup|nah|nope|gonna|wanna|gotta|dude|bro|lol|whatever|shut up|stupid|idiot|dumb|damn|hell|crap|wtf|ass|shit|fuck\w*)\b/i;
+const radioTalk = /\b(10-\d+|copy|roger|received|affirm\w*|negative|go ahead|loud and clear|respond\w*|en route|stand by|proceed|disregard|cancel|return|clear|status|location|radio check|head to|go to|dispatch|report of|say again|thank you)\b/i;
+function judge(text, onRadio){
+  if(!onShift) return;
+  const rude = slang.test(text), unclear = onRadio && !radioTalk.test(text), long = onRadio && text.trim().split(/\s+/).length > 30;
+  stats.said++;
+  if(rude) stats.rude++; if(unclear) stats.unclear++; if(long) stats.long++;
+  if(!rude && !unclear && !long) stats.clean++;
+}
+// Timed shift with a performance report
+let owed = new Map(), stats, shiftEnd = 0, shiftTick;
+const fresh = () => ({ emg:[], said:0, clean:0, rude:0, unclear:0, long:0, radio:0, answered:0, missed:0, wait:0, calls:[], req:[] });
+stats = fresh();
+function expectReply(g, unit){
+  if(!onShift || !hears(g) || owed.has(g)) return;
+  stats.radio++;
+  owed.set(g, { unit, at:Date.now(), timer:setTimeout(() => {
+    owed.delete(g); stats.missed++; log(`Missed: ${unit} on ${g.name} got no reply`, true);
+  }, 30000) });
+}
+function settle(g){
+  const o = owed.get(g); if(!o) return false;
+  clearTimeout(o.timer); owed.delete(g);
+  stats.answered++; stats.wait += (Date.now() - o.at) / 1000;
+  return true;
+}
+function abandon(c){
+  if(call !== c) return;
+  c.state = "Missed"; call = null; if(line === c) hangUp(); $("#pickup").hidden = true;
+  show("The caller was lost."); log("911 call missed", true); render(); schedule();
+}
+function report(){
+  const late = x => Date.now() - x > 30000;
+  const calls = stats.calls.filter(c => c.answeredAt || late(c.rang));
+  const req = stats.req.filter(r => r.done || late(r.at));
+  const picked = calls.filter(c => c.answeredAt);
+  const urgent = stats.emg.filter(e => e.done || late(e.at));
+  const parts = [
+    ["Unit emergencies answered", urgent.filter(e => e.done).length, urgent.length, "Answer a unit's emergency on the radio right away."],
+    ["Radio replies", stats.answered, stats.answered + stats.missed, "Acknowledge every unit that calls you, even with a quick 10-4."],
+    ["911 calls answered", picked.length, calls.length, "Pick up the 911 line as soon as it rings."],
+    ["911 calls dispatched", picked.filter(c => c.state === "Dispatched").length, picked.length, "Get the address, then send the right service to it."],
+    ["Units cleared to respond", req.filter(r => r.done).length, req.length, "Watch for units waiting on your go-ahead."]
+  ].filter(p => p[2]);
+  const prof = stats.said ? stats.clean / stats.said : null;
+  if(!parts.length && prof === null) return "Shift over. There was nothing to rate yet.";
+  const mean = list => list.reduce((n, p) => n + p[1]/p[2], 0) / list.length;
+  const talk = parts.find(p => p[0] === "Radio replies"), other = parts.filter(p => p !== talk);
+  // Radio replies count for half, and missing more than half of them fails the shift
+  let score = Math.round(100 * (talk && other.length ? (mean([talk]) + mean(other)) / 2 : parts.length ? mean(parts) : prof));
+  // Professionalism is worth a fifth of the grade
+  if(prof !== null && parts.length) score = Math.round(0.8 * score + 20 * prof);
+  if(talk && mean([talk]) < 0.5) score = Math.min(score, 59);
+  const radio = stats.answered ? stats.wait / stats.answered : 0;
+  const ring = picked.length ? picked.reduce((n, c) => n + (c.answeredAt - c.rang)/1000, 0) / picked.length : 0;
+  const tips = parts.filter(p => p[1] < p[2]).map(p => p[3]);
+  if(stats.rude) tips.push(`Keep it professional. ${stats.rude} message(s) had slang or rude language.`);
+  if(stats.unclear) tips.push(`Use radio language such as "copy" or "respond to". ${stats.unclear} message(s) didn't.`);
+  if(stats.long) tips.push(`Keep transmissions short. ${stats.long} ran over 30 words.`);
+  if(radio > 15){ score -= 5; tips.push("Reply to units faster. Aim for under 15 seconds."); }
+  if(ring > 10){ score -= 5; tips.push("911 calls rang too long. Aim for under 10 seconds."); }
+  score = Math.max(0, score);
+  if(urgent.some(e => !e.done)) score = Math.min(score, 59);
+  const grade = score >= 90 ? "A" : score >= 80 ? "B" : score >= 70 ? "C" : score >= 60 ? "D" : "F";
+  const effective = score >= 90 ? "Highly effective" : score >= 75 ? "Effective" : score >= 60 ? "Developing" : "Needs improvement";
+  return [`Shift rating: ${grade} (${score}/100)`, `Dispatcher effectiveness: ${effective}`,
+    prof === null ? "Professionalism: not rated (no messages sent)" : `Professionalism: ${Math.round(100*prof)}/100`, ...parts.map(p => `${p[0]}: ${p[1]} of ${p[2]}`),
+    radio ? `Average radio reply: ${Math.round(radio)} seconds` : "", ring ? `Average 911 pickup: ${Math.round(ring)} seconds` : "",
+    "", "Feedback:", ...(tips.length ? tips : ["Great shift. You kept up with everything."])].join("\n");
+}
+function endShift(){
+  if(!onShift) return;
+  $("#report").textContent = report(); $("#report").hidden = false;
+  onShift = false; [...distress.keys()].forEach(clearEmergency); clearInterval(shiftTick); clearTimeout(nextCall);
+  owed.forEach(o => clearTimeout(o.timer)); owed.clear();
+  if(call){ clearTimeout(call.timer); call.state = "Ended"; call = null; }
+  hangUp(); $("#pickup").hidden = true; $("#left").textContent = "";
+  $("#shift").textContent = "Start shift"; show("No active call."); render();
+}
+function startShift(){
+  onShift = true; stats = fresh(); handled = 0; $("#score").textContent = "Calls handled: 0";
+  shiftEnd = Date.now() + $("#mins").value * 60000;
+  $("#report").hidden = true; $("#shift").textContent = "End shift early"; show("Waiting for a call.");
+  shiftTick = setInterval(() => {
+    const sec = Math.max(0, Math.round((shiftEnd - Date.now()) / 1000));
+    $("#left").textContent = `${Math.floor(sec/60)}:${String(sec%60).padStart(2,"0")} left`;
+    if(!sec) endShift();
+  }, 1000);
+  schedule();
+}
+$("#shift").onclick = () => onShift ? endShift() : startShift();
+// Units talking with each other; no reply needed from dispatch
+function unitTalk(g, a, b){
+  const police = g.zone === "police";
+  const street = pick(["Main Street","East Broadway","Maple Place"]);
+  const lines = pick([
+    [police ? "what's your ten twenty?" : "what's your location?", "I'm on " + street, "copy, I'll head your way", "okay, see you there"],
+    ["can you meet me at headquarters?", "copy, give me ten minutes", "no rush, I'll be out front"],
+    ["are you available to assist?", "affirmative, I'm clear", "meet me on " + street, "copy, on my way"]]);
+  const say = i => {
+    if(talking || inhibited.has(a) || inhibited.has(b)) return;
+    const [from, to] = i % 2 ? [b, a] : [a, b];
+    quietUntil = Date.now() + 9000;
+    log(`${g.name}: ${from} to ${to}, ${lines[i]}`); receive(g, from, `${to} from ${from}, ${lines[i]}`);
+    if(i + 1 < lines.length) setTimeout(() => say(i + 1), 6000);
+  };
+  say(0);
+}
+
+$("#pickup").onclick = () => {
+  const c = call; clearTimeout(c.timer); c.answeredAt = Date.now(); c.timer = setTimeout(() => abandon(c), 180000);
+  unitLine = null; line = call; $("#phone").hidden = false; call.answered = true; call.state = "Answered"; $("#pickup").hidden = true; render();
+  show(`Caller: ${call.words} (Pick the right channel, then say a unit, "respond to", and the street.)`);
+  log("Caller: " + call.words);
+  sayCaller(call.words);
+};
+// Caller answers: [what happened, injuries, who is there]
+const details = {
+  "My kitchen is on fire":["A pan of oil caught and the cabinets are burning.","My hand is burned a little.","We're out, but the cat is still inside."],
+  "There is smoke coming from the building next door":["Thick black smoke from an upstairs window.","I don't see anyone hurt.","A family lives there. I don't know if they're home."],
+  "Someone is breaking into my neighbor's garage":["He's prying the side door. He has a dark hoodie and a backpack.","Nobody's hurt.","My neighbors are away. I'm inside my own house."],
+  "Two cars are racing up and down the road":["A red sedan and a black pickup, going really fast.","No one yet, but they nearly hit a cyclist.","There are kids playing nearby."],
+  "My dad collapsed and needs help":["He grabbed his chest and fell down.","He's breathing, but he's not really responding.","Just me and him."],
+  "My friend fell off a ladder and hurt her leg":["She was cleaning the gutters and slipped.","Her leg looks broken. She's awake.","Only the two of us."],
+  "A tree is down and blocking the whole road":["The wind brought a big tree down across both lanes.","No one's hurt.","A few cars are stopped. There's a wire hanging too."]
+};
+function sayCaller(text){
+  addReplay(line.name + line.phone, text);
+  const u = new SpeechSynthesisUtterance(text);
+  voiceFor(u, line.name + line.phone);
+  speechSynthesis.speak(u);
+}
+function callerReply(t){
+  const d = details[line.problem];
+  let a = "I don't know, please just send help!";
+  if(/where|address|location|street/.test(t)) a = `I'm at ${line.address}.`;
+  else if(/name/.test(t)) a = `My name is ${line.name}.`;
+  else if(/number|phone/.test(t)) a = "It's 555 01" + line.phone + ".";
+  else if(/hurt|injur|breath|conscious|awake|bleed/.test(t)) a = d[1];
+  else if(/inside|anyone|alone|who|people|safe/.test(t)) a = d[2];
+  else if(/what|happen|tell me|describe|see|emergency/.test(t)) a = d[0];
+  else if(/calm|help is|on the way|stay|hold on/.test(t)) a = "Okay. Okay, I'll stay on the line.";
+  log("Caller: " + a); show("Caller: " + a);
+  speechSynthesis.cancel(); sayCaller(a);
+}
+// Where a unit is named as a whole word (-1 if it isn't), so "Engine 1" doesn't match "Engine 12"
+function spot(u, t){
+  const parts = u.toLowerCase().match(/[a-z]+|\d+/g);
+  if(!parts) return -1;
+  return t.toLowerCase().search(new RegExp("(?<![a-z0-9])" + parts.join("[^a-z0-9]*") + "(?![a-z0-9])"));
+}
+const named = (u, t) => spot(u, t) >= 0;
+const firstNamed = (units, t) => units.filter(u => named(u, t)).sort((a, b) => spot(a, t) - spot(b, t))[0];
+function checkCall(t, g){
+  if(!call || !call.answered || !/respond|go to|head to|proceed|dispatch|report of/.test(t)) return;
+  if(g.zone !== call.zone) show(`Wrong service for this call. Caller: ${call.words}`);
+  else if(!g.units.some(u => !inhibited.has(u) && named(u, t)) && !inUnion(g.units, t)) show(`Name a unit on this channel (${g.units.join(" or ")}). Caller: ${call.words}`);
+  else if(!t.includes(call.street.replace(/ (Street|Place|Road)$/, "").toLowerCase())) show(`Give the unit the street. Caller: ${call.words}`);
+  else {
+    handledCall();
+  }
+}
+
+// Read 6th Precinct numbers digit by digit: 631 is "six three one"
+const digits = ["oh","one","two","three","four","five","six","seven","eight","nine"];
+const aloud = x => x.replace(/\b6\d\d\b/g, n => [...n].map(d => digits[d]).join(" "));
+
+// Two-way talk: scripted unit replies
+let quietUntil = 0;
+// One arrival timer per unit, so dispatching one never cancels another
+const follows = new Map();
+const stopFollow = u => { clearTimeout(follows.get(u)); follows.delete(u); };
+const followUpLater = (g, u, text) => { stopFollow(u); follows.set(u, setTimeout(() => answer(g, u, text), 20000)); };
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let mic;
+if(Recognition){
+  mic = new Recognition();
+  mic.lang = "en-US";
+  mic.onerror = e => { if(e.error !== "aborted") log("Microphone problem (" + e.error + "). You can type instead."); };
+} else log("Voice input isn't supported in this browser. Type your transmissions instead.");
+
+function respond(text, g){
+  const t = text.toLowerCase();
+  log(`Dispatch on ${g.name}: ${text}`);
+  if(settle(g) && ![...pending.values()].some(p => p.g === g) && /10-4|copy|go ahead|received|loud and clear|affirm|roger/.test(t)) return;
+  const waiting = [...pending.values()].filter(p => p.g === g);
+  const who = firstNamed(g.units, t) || inUnion(g.units, t);
+  const p = who ? waiting.find(x => x.unit === who) : waiting[0];
+  if(p && /10-4|copy|go ahead|received|clear to respond|proceed|affirm/.test(t)){ p.ack(); return; }
+  checkCall(t, g);
+  const asked = firstNamed(g.units, t) || inUnion(g.units, t);
+  if(asked && inhibited.has(asked)){ log(`${asked}: no response, radio ${roster.get(asked).status.toLowerCase()}`, true); return; }
+  const unit = asked || pick(g.units.filter(u => !inhibited.has(u)));
+  if(!unit) return;
+  let reply = "10-9, say again", followUp;
+  if(/radio check|do you copy|how do you/.test(t)) reply = "loud and clear";
+  else if(/location|10-20|where are/.test(t)) reply = "we're at " + pick(["Main Street","Maple Place","East Broadway","North Country Road"]);
+  else if(/status/.test(t)) reply = "10-8, in service";
+  else if(/respond|go to|head to|proceed|dispatch|report of/.test(t)){ reply = "10-4, 10-76, en route"; followUp = "10-23, on scene"; }
+  else if(/return|clear|stand down|disregard|cancel/.test(t)){ reply = "10-4, returning to quarters"; stopFollow(unit); }
+  else if(/copy|10-4|thank/.test(t)) reply = "10-4";
+  quietUntil = Date.now() + 8000;
+  setTimeout(() => answer(g, unit, reply), 1200);
+  if(followUp) followUpLater(g, unit, followUp);
+}
+// A named unit answers on its own channel; otherwise every transmit channel answers
+function transmit(text, list){
+  for(const [u, e] of distress) if(named(u, text) || list.includes(channelOf(u))) e.done = true;
+  judge(text, true);
+  const owner = list.find(g => g.units.some(u => named(u, text.toLowerCase())) || inUnion(g.units, text.toLowerCase()));
+  (owner ? [owner] : list).forEach(g => respond(text, g));
+}
+// A channel's current transmission is remembered, so you can tune in while it's still going
+function addReplay(who, said, g){
+  const b = document.createElement("button");
+  b.textContent = "Replay"; b.style.marginLeft = "6px";
+  b.onclick = () => {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(aloud(said));
+    voiceFor(u, who); if(g) u.volume = g.vol;
+    setTimeout(() => speechSynthesis.speak(u), 100);
+  };
+  $("#log").firstChild?.append(b);
+}
+// Imitation digital texture for P25: a quiet 20 ms frame flutter under the voice
+function digital(g){
+  audio = audio || new AudioContext();
+  audio.resume();
+  const rate = audio.sampleRate, frame = Math.floor(rate/50);
+  const buffer = audio.createBuffer(1, frame*50, rate), data = buffer.getChannelData(0);
+  let freq = 400, level = 0;
+  for(let i=0;i<data.length;i++){
+    if(i % frame === 0){ freq = 300 + Math.random()*1500; level = Math.random(); }
+    data[i] = level * Math.sign(Math.sin(2*Math.PI*freq*i/rate)) * (0.6 + 0.4*Math.random());
+  }
+  const src = audio.createBufferSource(), gain = audio.createGain();
+  src.buffer = buffer; src.loop = true; gain.gain.value = g.vol * 0.012;
+  src.connect(gain).connect(audio.destination); src.start();
+  return src;
+}
+function play(g){
+  const live = g.live;
+  const done = () => { if(g.live === live){ g.live = null; if(g !== talking) setState(g); } };
+  clearTimeout(g.timer);
+  if(!hears(g) || !voicesOn){
+    if(hears(g)) keyUp(g);
+    g.timer = setTimeout(done, 6000);
+    return;
+  }
+  keyUp(g);
+  const u = new SpeechSynthesisUtterance(aloud(live.said.includes(live.unit) ? live.said : `${live.unit}, ${live.said}`));
+  u.volume = g.vol; u.rate = 1.1;
+  let hiss;
+  const end = () => { hiss?.stop(); hiss = null; done(); };
+  if(secure(g.zone)){
+    u.rate = 1.15;
+    u.onstart = () => hiss = digital(g);
+    u.onend = () => { end(); if(hears(g)) beep(1200, 0, 0.04, g.vol * 0.6); };
+    u.onerror = end;
+  } else u.onend = u.onerror = done;
+  voiceFor(u, live.unit);
+  setTimeout(() => speechSynthesis.speak(u), 250);
+}
+function receive(g, unit, said){
+  addReplay(unit, `${unit}, ${said}`, g);
+  if(g === talking) return;
+  g.live = { unit, said };
+  setState(g, "rx", unit + " talking");
+  play(g);
+}
+function answer(g, unit, text){
+  if(inhibited.has(unit)) return;
+  log(`${g.name}: ${unit}, ${text}`);
+  const status = text.includes("en route") ? "En route" : text.includes("on scene") ? "On scene" : /returning|in service/.test(text) ? "Available" : "";
+  if(status) for(const u of [unit, ...mates(unit).filter(m => !inhibited.has(m) && roster.get(m).rec === roster.get(unit)?.rec)]) setStatus(u, status);
+  receive(g, unit, text.replace(/10-(\d+)/g, "ten $1"));
+}
+$("#say").onkeydown = e => {
+  if(e.key === "Enter" && e.target.value.trim()){ transmit(e.target.value.trim(), targets()); e.target.value = ""; }
+};
+
+// Pop-ups: drag by the title bar, minimize or close
+let topZ = 20;
+function openPop(id){
+  const d = $(id); d.classList.remove("min"); d.querySelector(".pmin").textContent = "–";
+  d.show(); d.style.zIndex = ++topZ;
+}
+for(const d of document.querySelectorAll("dialog.entry")){
+  const bar = document.createElement("div"); bar.className = "handle";
+  bar.innerHTML = `<strong>${d.getAttribute("aria-label")}</strong><button class="pmin" aria-label="Minimize or restore">–</button><button class="pclose" aria-label="Close">✕</button>`;
+  d.prepend(bar);
+  bar.querySelector(".pmin").onclick = e => e.target.textContent = d.classList.toggle("min") ? "▢" : "–";
+  bar.querySelector(".pclose").onclick = () => d.close();
+  d.addEventListener("pointerdown", () => d.style.zIndex = ++topZ);
+  bar.onpointerdown = e => {
+    if(e.target.closest("button")) return;
+    const box = d.getBoundingClientRect(), dx = e.clientX - box.left, dy = e.clientY - box.top;
+    bar.setPointerCapture(e.pointerId);
+    bar.onpointermove = m => Object.assign(d.style, { margin:0, right:"auto", bottom:"auto",
+      left: Math.max(0, Math.min(innerWidth - 80, m.clientX - dx)) + "px",
+      top: Math.max(0, Math.min(innerHeight - 40, m.clientY - dy)) + "px" });
+    bar.onpointerup = bar.onpointercancel = () => bar.onpointermove = null;
+  };
+}
+document.addEventListener("keydown", e => { if(e.key === "Escape") document.querySelectorAll("dialog.entry").forEach(d => d.close()); });
+$("#gplus").onclick = () => { openPop("#grouper"); fillPicker(); };
+// CAD board
+const dispatchFor = { fire:"Fire Dispatch", police:"6th Pct Dispatch", ems:"EMS Dispatch", marine:"Marine Ops", public:"Public Works" };
+const deptName = { fire:"Fire", police:"Police", ems:"EMS", marine:"Marine", public:"Public works" };
+const pending = new Map(), roster = new Map(), records = [], emergencies = [];
+let callNo = 0;
+for(const [type, name] of Object.entries(dispatchFor))
+  for(const g of groups.filter(x => x.name === name || (type === "ems" && x.name === "Air Medical")))
+    for(const u of g.units) roster.set(u, { g, type, status:"Available", rec:null });
+
+const pill = t => { const e = document.createElement("span"); e.className = "pill " + t.split(" ")[0]; e.textContent = t; return e; };
+function btn(text, fn){ const b = document.createElement("button"); b.textContent = text; b.onclick = fn; return b; }
+function table(id, head, rows){
+  const t = $(id); t.textContent = "";
+  for(const [i, cells] of [head, ...rows].entries()){
+    const tr = t.insertRow();
+    for(const c of cells){ const td = document.createElement(i ? "td" : "th"); td.append(...[c].flat()); tr.append(td); }
+  }
+}
+function render(){
+  if($("#grouper").open) fillPicker();
+  listPhones();
+  table("#tclosed", ["ID","Call title","Address","Box","Units","Closed"], closed.map(c => [c.id, c.title, c.address, c.post, c.units, c.at]));
+  table("#tcalls", ["ID","Call title","Address","Box","Priority","Units","Status",""], records.map(r =>
+    [r.id, r.title, r.address, r.post, r.prio, unitsOn(r).join(", ") || "None", r.stat, btn("Open", () => open_(r))]));
+  refreshForm();
+  if(!document.activeElement?.matches("#tunits select")) table("#tunits", ["Unit","Union","Department","Status","Mode","","Radio","Notes",""], [...roster].map(([u, x]) =>
+    [u, x.union ? btn(x.union + " (ungroup)", () => ungroup(x.union)) : "", deptName[x.type], statusMenu(u, x), secure(x.type) ? "P25 encrypted" : "Analog", pending.has(u) ? btn("Clear to respond", pending.get(u).ack) : "",
+     btn(secure(x.type) ? (inhibited.has(u) ? "Uninhibit" : "Inhibit") : (inhibited.has(u) ? "Radio enable" : "Radio disable"), () => toggleInhibit(u)), x.note || "", btn("Edit", () => editUnit(u))]));
+  table("#t911", ["Time","Caller","Location","Description","Status",""], emergencies.map(c =>
+    [c.time, c.answered ? c.name : "Unknown", c.answered ? c.address : "Unknown", c.answered ? c.problem : "", pill(c.state),
+     c.answered ? btn("Fill form", () => { openPop("#entry"); $("#ctype").value = c.zone; $("#caddr").value = c.address; $("#cname").value = c.name; $("#cnote").value = c.problem; $("#ctitle").value = c.problem; $("#corigin").value = "911 call"; editing = null; refreshForm(); }) : ""]));
+  table("#tgroups", ["Call","Location","Units"], records.filter(r => unitsOn(r).length).map(r => ["#" + r.id, r.address, unitsOn(r).join(", ")]));
+}
+const states = ["Busy","Unavailable","Available","En route","On scene"];
+function changeStatus(unit, state){
+  for(const u of [unit, ...mates(unit).filter(m => !inhibited.has(m))]) oneStatus(u, state);
+}
+function oneStatus(unit, state){
+  const x = roster.get(unit);
+  if(inhibited.has(unit)){ log(`${unit} is ${x.status.toLowerCase()}. Turn the radio back on first.`); return; }
+  if(distress.has(unit)){ log(`Clear the emergency for ${unit} first`); return; }
+  stopFollow(unit); pending.delete(unit);
+  log(`${unit}: status ${state}`); setStatus(unit, state);
+}
+// The status pill is a dropdown
+function statusMenu(u, x){
+  const m = document.createElement("select");
+  m.className = "pill " + x.status.split(" ")[0]; m.setAttribute("aria-label", "Status for " + u);
+  for(const s of states.includes(x.status) ? states : [x.status, ...states]) m.add(new Option(s));
+  m.value = x.status; m.disabled = inhibited.has(u);
+  m.onchange = () => { const state = m.value; m.blur(); changeStatus(u, state); };
+  m.onblur = () => setTimeout(render);
+  return m;
+}
+// Unions: units grouped to work as one
+const ticked = new Set();
+const mates = u => { const n = roster.get(u)?.union; return n ? [...roster].filter(([m, x]) => m !== u && x.union === n).map(([m]) => m) : []; };
+const inUnion = (units, t) => units.find(u => roster.get(u)?.union && !inhibited.has(u) && named(roster.get(u).union, t));
+function tickBox(u){
+  const c = document.createElement("input");
+  c.type = "checkbox"; c.checked = ticked.has(u); c.setAttribute("aria-label", "Pick " + u);
+  c.onchange = () => c.checked ? ticked.add(u) : ticked.delete(u);
+  return c;
+}
+function fillPicker(){
+  $("#gpick").textContent = "";
+  for(const [u, x] of roster){
+    const l = document.createElement("label");
+    l.append(tickBox(u), " " + u + (x.union ? ` (${x.union})` : "")); $("#gpick").append(l);
+  }
+}
+function ungroup(name){
+  for(const x of roster.values()) if(x.union === name) delete x.union;
+  log(`Union ${name} ungrouped`); render();
+}
+const unitsOn = r => [...roster].filter(([u, x]) => x.rec === r).map(([u]) => u);
+function setStatus(unit, status){
+  const x = roster.get(unit); if(!x || (distress.has(unit) && status !== "Panic")) return;
+  x.status = status; if(status === "Available") x.rec = null;
+  render();
+}
+function toggleInhibit(unit){
+  clearEmergency(unit);
+  const x = roster.get(unit);
+  if(inhibited.delete(unit)){ log(`${unit}: radio ${secure(x.type) ? "uninhibited" : "enabled"}`); setStatus(unit, "Available"); return; }
+  inhibited.add(unit);
+  stopFollow(unit); pending.delete(unit);
+  x.status = secure(x.type) ? "Inhibited" : "Disabled"; x.rec = null;
+  log(`${unit}: radio ${x.status.toLowerCase()}`, true); render();
+}
+const phones = new Map();
+[...new Set(groups.flatMap(g => g.units))].forEach((u, i) => phones.set(u, "555-01" + String(i).padStart(2, "0")));
+function listPhones(){
+  const list = $("#pnum"), names = [...phones.keys()].join();
+  if(list.dataset.names === names) return;
+  list.dataset.names = names; list.textContent = ""; $("#eunit").textContent = "";
+  for(const [u, n] of phones){ list.add(new Option(`${u}: ${n}`, u)); $("#eunit").add(new Option(u)); }
+}
+// Rename units and keep notes, saved in this browser
+let edits = {}, editingUnit = null;
+try { edits = JSON.parse(localStorage.getItem("unitEdits")) || {}; } catch(e) {}
+function renameUnit(from, to){
+  const x = roster.get(from);
+  if(from !== to) stopFollow(from);
+  for(const g of groups) g.units = g.units.map(u => u === from ? to : u);
+  if(inhibited.delete(from)) inhibited.add(to);
+  if(from !== to){ phones.set(to, phones.get(from)); phones.delete(from); }
+  const all = [...roster]; roster.clear();
+  for(const [u, v] of all) roster.set(u === from ? to : u, v);
+  return x;
+}
+for(const [u, x] of roster) x.orig = u;
+for(const [orig, e] of Object.entries(edits)){
+  if(roster.has(orig) && (e.name === orig || !roster.has(e.name))){
+    renameUnit(orig, e.name).note = e.note;
+  }
+}
+function editUnit(u){
+  editingUnit = u; $("#uedit").hidden = false;
+  $("#uname").value = u; $("#unote").value = roster.get(u).note || "";
+}
+$("#gmake").onclick = () => {
+  const name = $("#gname").value.trim(), units = [...ticked].filter(u => roster.has(u));
+  if(!name || units.length < 2){ log("Type a union name and tick at least two units"); return; }
+  if(roster.has(name) || [...roster.values()].some(x => x.union === name)){ log(name + " is already in use"); return; }
+  for(const u of units) roster.get(u).union = name;
+  ticked.clear(); $("#gname").value = ""; log(`Union ${name}: ${units.join(", ")}`); render();
+};
+$("#ucancel").onclick = () => $("#uedit").hidden = true;
+$("#usave").onclick = () => {
+  const from = editingUnit, to = $("#uname").value.trim(), x = roster.get(from);
+  if(!x || !to) return;
+  if(to !== from && roster.has(to)){ log(to + " is already in use"); return; }
+  if(distress.has(from)){ log("Clear the emergency before renaming " + from); return; }
+  if(to !== from && x.rec){ log("Close the call before renaming " + from); return; }
+  if(to !== from) renameUnit(from, to);
+  x.note = $("#unote").value.trim();
+  edits[x.orig] = { name: to, note: x.note };
+  try { localStorage.setItem("unitEdits", JSON.stringify(edits)); } catch(e) { log("This browser wouldn't save the unit"); }
+  $("#uedit").hidden = true; log(to === from ? `${to} updated` : `${from} is now ${to}`); render();
+};
+function handledCall(){
+  call.state = "Dispatched"; clearTimeout(call.timer);
+  $("#score").textContent = "Calls handled: " + ++handled;
+  show("Units assigned. Waiting for the next call."); call = null; schedule(); render();
+}
+function attach(r, unit){
+  const x = roster.get(unit); if(!x || x.rec || inhibited.has(unit)) return;
+  stopFollow(unit); x.rec = r; x.status = "Waiting";
+  const asked = { at:Date.now() }; if(onShift) stats.req.push(asked);
+  const p = { ack(){
+    asked.done = true;
+    pending.delete(unit);
+    answer(x.g, unit, "10-4, en route");
+    for(const m of mates(unit)) if(pending.get(m) && roster.get(m).rec === x.rec) pending.get(m).ack();
+    followUpLater(x.g, unit, "10-23, on scene");
+  }, g:x.g, unit };
+  pending.set(unit, p);
+  answer(x.g, unit, "Dispatch, requesting to respond to " + r.address);
+  if(call && call.answered && r.type === call.zone && r.address.toLowerCase().includes(call.street.toLowerCase().replace(/ (street|place|road)$/, ""))) handledCall();
+  render();
+}
+const closed = [];
+$("#showclosed").onclick = e => {
+  const box = $("#closedbox"); box.hidden = !box.hidden;
+  e.target.textContent = box.hidden ? "Show closed calls" : "Hide closed calls";
+  e.target.setAttribute("aria-expanded", !box.hidden);
+};
+function close(r){
+  closed.unshift({ ...r, units: unitsOn(r).join(", ") || "None", at: utcTime() });
+  for(const u of unitsOn(r)){ stopFollow(u); pending.delete(u); setStatus(u, "Available"); }
+  records.splice(records.indexOf(r), 1); log(`Call #${r.id} closed`); render();
+}
+const fields = { origin:"#corigin", stat:"#cstat", prio:"#cprio", block:"#cblock", address:"#caddr", post:"#cpost", title:"#ctitle", type:"#ctype", caller:"#cname", note:"#cnote" };
+let editing = null;
+function refreshForm(){
+  const type = $("#ctype").value, list = $("#cunit"), keep = list.value;
+  list.textContent = "";
+  list.add(new Option("None", ""));
+  for(const [u, x] of roster) if(x.type === type) list.add(new Option(u));
+  list.value = roster.get(keep)?.type === type ? keep : "";
+  $("#dnum").textContent = editing ? "#" + editing.id : "new call";
+  $("#dunits").textContent = (editing && unitsOn(editing).join(", ")) || "none";
+  $("#create").textContent = editing ? "Update call" : "Create call";
+}
+function open_(r){
+  openPop("#entry"); editing = r;
+  for(const [k, id] of Object.entries(fields)) $(id).value = r[k];
+  refreshForm();
+}
+function newForm(){
+  editing = null;
+  for(const id of ["#cblock","#caddr","#cpost","#ctitle","#cname","#cnote"]) $(id).value = "";
+  refreshForm();
+}
+function attachPrimary(){
+  const unit = $("#cunit").value, x = roster.get(unit);
+  if(!editing || !x){ log("Create or open a call and pick a primary unit first"); return; }
+  if(inhibited.has(unit) || x.rec || x.status !== "Available"){ log(unit + " is not available"); return; }
+  for(const u of [unit, ...mates(unit)]) if(roster.get(u).status === "Available") attach(editing, u);
+}
+$("#create").onclick = () => {
+  const data = {};
+  for(const [k, id] of Object.entries(fields)) data[k] = $(id).value.trim();
+  if(!data.address){ $("#caddr").focus(); return; }
+  if(editing){ Object.assign(editing, data); log(`Call #${editing.id} updated`); }
+  else {
+    editing = { id:++callNo, ...data }; records.unshift(editing);
+    log(`Call #${callNo} created: ${data.address}`);
+    if($("#cunit").value) attachPrimary();
+  }
+  render();
+};
+$("#addunit").onclick = attachPrimary;
+$("#newcall").onclick = newForm;
+$("#plus").onclick = () => { if(editing) newForm(); openPop("#entry"); $("#caddr").focus(); };
+
+$("#clearcall").onclick = () => { if(editing){ close(editing); newForm(); } };
+$("#ctype").onchange = refreshForm;
+for(const state of states) $("#states").append(btn(state, () => {
+  const unit = $("#cunit").value;
+  if(!roster.has(unit)){ log("Pick a primary unit to set its status"); return; }
+  changeStatus(unit, state);
+}));
+render();
+
+// Saved monitor and multi transmit lists, kept in this browser
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem("scanLists")) || {}; } catch(e) {}
+function showLists(pickName){
+  $("#lists").textContent = "";
+  Object.keys(saved).forEach(n => $("#lists").add(new Option(n)));
+  if(pickName) $("#lists").value = pickName;
+}
+function store(){ try { localStorage.setItem("scanLists", JSON.stringify(saved)); } catch(e) { log("This browser wouldn't save the list"); } }
+$("#lsave").onclick = () => {
+  const name = $("#lname").value.trim();
+  if(!name){ $("#lname").focus(); return; }
+  saved[name] = { mon: groups.filter(g => g.mon).map(g => g.name), tx: groups.filter(g => g.tx).map(g => g.name) };
+  store(); showLists(name); $("#lname").value = ""; log("Saved list " + name);
+};
+$("#lload").onclick = () => {
+  const list = saved[$("#lists").value]; if(!list) return;
+  groups.forEach(g => { setFlag(g, "mon", list.mon.includes(g.name)); setFlag(g, "tx", list.tx.includes(g.name)); });
+  log("Loaded list " + $("#lists").value);
+};
+$("#ldel").onclick = () => { delete saved[$("#lists").value]; store(); showLists(); };
+showLists();
+$("#clrmon").onclick = () => { groups.forEach(g => setFlag(g, "mon", false)); log("Cleared all monitoring"); };
+$("#clrtx").onclick = () => { groups.forEach(g => setFlag(g, "tx", false)); log("Cleared all multi transmit"); };
+
+// Fake incoming traffic
+let typedAt = 0;
+document.addEventListener("input", () => typedAt = Date.now());
+setInterval(() => {
+  const g = pick(groups.filter(x => !["EMS Ops","Hospital"].includes(x.name)));
+  if((call && !call.answered) || (onShift && Math.random() < 0.4) || talking || Date.now() < quietUntil || Date.now() - typedAt < 5000 || g.el.classList.contains("rx") || (voicesOn && speechSynthesis.speaking)) return;
+  const unit = pick(g.units.filter(u => !inhibited.has(u)));
+  if(!unit) return;
+  const other = g.units.find(u => u !== unit && !inhibited.has(u));
+  if(other && Math.random() < 0.35){ unitTalk(g, unit, other); return; }
+  let shown = pick(messages), said = shown;
+  if(g.zone === "police"){
+    const [code, words, meaning] = pick(codes.filter(c => !["10-23","10-76"].includes(c[0])));
+    shown = `${code} (${meaning})`; said = words;
+  }
+  log(`${g.name}: ${unit} to Dispatch, ${shown}`);
+  receive(g, unit, `Dispatch from ${unit}, ${said}`);
+  expectReply(g, unit);
+}, 5000);
+setInterval(() => $("#clock").textContent = utcTime(), 1000);
+</script>
+</body>
+</html>
